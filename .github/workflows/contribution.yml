@@ -1,40 +1,12 @@
-name: Unified Multi-Account Workflow (v7.0 - HYBRID BEST OF BOTH)
-
-# HYBRID COMBINING BEST OF v4.0 and v6.4:
-# ✅ Commit & Repo creation from v4.0 (WORKS!)
-# ✅ PR & Issue creation from v6.4 (WORKS!)
-# ✅ Direct push to main (NO unique branch - stats counted!)
-# ✅ Fixed all bugs from both versions
-# ✅ Optimized stagger delay
-# ✅ Smart error handling
+name: Unified Multi-Account Workflow (v7.2 ULTIMATE - RANDOM + INPUT)
 
 on:
   workflow_dispatch:
     inputs:
-      total_commits:
-        description: "Jumlah total commit per akun"
-        required: true
-        default: "2500"
-      total_days:
-        description: "Jumlah hari pembagian commit"
-        required: true
-        default: "365"
-      total_prs:
-        description: "Jumlah Pull Request per akun"
-        required: true
-        default: "100"
-      total_issues:
-        description: "Jumlah Issue per akun"
-        required: true
-        default: "100"
-      repo_count:
-        description: "Jumlah repository tambahan per akun"
-        required: true
-        default: "25"
       target_repo:
-        description: "Repository utama tempat aktivitas (Owner/Repo)"
+        description: "Target repository (Owner/Repo)"
         required: true
-        default: "anjaymabarselebew/97"
+        default: "70246517+lucasosava@users.noreply.github.com/new"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.inputs.target_repo }}
@@ -48,8 +20,8 @@ jobs:
       max-parallel: 10
       matrix:
         include:
-          - account: 110104933+SCHEMAHUB-PROJECT@users.noreply.github.com
-            email: 110104933+SCHEMAHUB-PROJECT@users.noreply.github.com
+          - account: lucasosava
+            email: 70246517+lucasosava@users.noreply.github.com
             token_secret_1: PAT1A
             token_secret_2: PAT1B
             token_secret_3: PAT1C
@@ -57,110 +29,116 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Generate Random Activity Counts (Configurable)
+        id: randomize
+        run: |
+          echo "════════════════════════════════════════"
+          echo "🎲 GENERATING RANDOM ACTIVITY FOR ${{ matrix.account }}"
+          echo "   (Edit MIN/MAX below to adjust ranges)"
+          echo "════════════════════════════════════════"
+
+          # 🔧 SESUAIKAN RANGE DI SINI
+          MIN_COMMITS=1650; MAX_COMMITS=2650
+          MIN_DAYS=365; MAX_DAYS=365
+          MIN_PRS=80; MAX_PRS=120
+          MIN_ISSUES=70; MAX_ISSUES=110
+          MIN_REPOS=20; MAX_REPOS=25
+
+          COMMITS=$((MIN_COMMITS + RANDOM % (MAX_COMMITS - MIN_COMMITS + 1)))
+          DAYS=$((MIN_DAYS + RANDOM % (MAX_DAYS - MIN_DAYS + 1)))
+          PRS=$((MIN_PRS + RANDOM % (MAX_PRS - MIN_PRS + 1)))
+          ISSUES=$((MIN_ISSUES + RANDOM % (MAX_ISSUES - MIN_ISSUES + 1)))
+          REPOS=$((MIN_REPOS + RANDOM % (MAX_REPOS - MIN_REPOS + 1)))
+
+          echo "commits=$COMMITS" >> $GITHUB_OUTPUT
+          echo "days=$DAYS" >> $GITHUB_OUTPUT
+          echo "prs=$PRS" >> $GITHUB_OUTPUT
+          echo "issues=$ISSUES" >> $GITHUB_OUTPUT
+          echo "repos=$REPOS" >> $GITHUB_OUTPUT
+
+          echo "✅ Generated:"
+          echo "   Commits: $COMMITS over $DAYS days"
+          echo "   PRs: $PRS | Issues: $ISSUES | Repos: $REPOS"
+          echo "════════════════════════════════════════"
+
       - name: Optimized Stagger Delay
         run: |
           SLOT=${{ strategy.job-index }}
-          
-          if [ $SLOT -eq 0 ]; then
-            DELAY=0
-          elif [ $SLOT -le 3 ]; then
+          TOTAL_ACCOUNTS=10  # ⚠ GANTI JIKA TAMBAH AKUN
+          if [ $TOTAL_ACCOUNTS -le 10 ]; then
             DELAY=$((SLOT * 2))
           else
-            DELAY=10
+            BATCH_SIZE=10
+            BATCH=$((SLOT / BATCH_SIZE))
+            WITHIN_BATCH=$((SLOT % BATCH_SIZE))
+            DELAY=$((BATCH * 90 + WITHIN_BATCH * 15))
           fi
-          
-          JITTER=$((RANDOM % 3))
+          JITTER=$((RANDOM % 4))
           DELAY=$((DELAY + JITTER))
-          
           echo "════════════════════════════════════════"
-          echo "🚀 v7.0 HYBRID - Account: ${{ matrix.account }}"
+          echo "🚀 DELAYING START FOR ${{ matrix.account }}"
           echo "   Slot: $SLOT | Delay: ${DELAY}s"
-          echo "   Order: Repos → Commits → PRs → Issues"
-          echo "   Strategy: Direct push to main (NO branch)"
           echo "════════════════════════════════════════"
-          
           sleep $DELAY
 
-      - name: Setup Tokens
+      - name: Setup Tokens (Secure & Clean)
         run: |
-          echo "TOKEN_1=${{ secrets[matrix.token_secret_1] }}" >> $GITHUB_ENV
-          echo "TOKEN_2=${{ secrets[matrix.token_secret_2] }}" >> $GITHUB_ENV
-          echo "TOKEN_3=${{ secrets[matrix.token_secret_3] }}" >> $GITHUB_ENV
-          
-          if [ -z "${{ secrets[matrix.token_secret_1] }}" ]; then
-            echo "❌ TOKEN_1 missing!"
-            exit 1
-          fi
-          
-          echo "✅ 3 tokens loaded for ${{ matrix.account }}"
+          echo "════════════════════════════════════════"
+          echo "🔐 LOADING TOKENS FOR ${{ matrix.account }}"
+          echo "════════════════════════════════════════"
+          mkdir -p /tmp/tokens
+          echo "${{ secrets[matrix.token_secret_1] }}" | tr -d '\r\n\t ' > /tmp/tokens/token1
+          echo "${{ secrets[matrix.token_secret_2] }}" | tr -d '\r\n\t ' > /tmp/tokens/token2
+          echo "${{ secrets[matrix.token_secret_3] }}" | tr -d '\r\n\t ' > /tmp/tokens/token3
+
+          for i in {1..3}; do
+            if [ ! -s "/tmp/tokens/token$i" ]; then
+              echo "❌ Token $i is empty!"
+              exit 1
+            fi
+          done
+          echo "✅ All 3 tokens loaded and cleaned"
 
       - name: Setup Git Identity
         run: |
           git config --global user.name "${{ matrix.account }}"
           git config --global user.email "${{ matrix.email }}"
-          git config --global http.postBuffer 524288000
-          git config --global core.compression 0
-          git config --global gc.auto 0
           echo "✅ Git identity set for ${{ matrix.account }}"
 
       - name: "PHASE 1: Create Additional Repositories"
         env:
-          REPO_COUNT: ${{ github.event.inputs.repo_count }}
-        shell: bash
+          REPO_COUNT: ${{ steps.randomize.outputs.repos }}
         run: |
-          set +e
-          
           echo ""
           echo "════════════════════════════════════════"
           echo "📦 PHASE 1: CREATE REPOSITORIES"
-          echo "   Target: $REPO_COUNT repos"
+          echo "   Target: ${{ steps.randomize.outputs.repos }} repos"
           echo "════════════════════════════════════════"
-          
-          TOKENS=("$TOKEN_1" "$TOKEN_2" "$TOKEN_3")
-          
-          WORDS=("quantum" "nova" "lumen" "matrix" "orbit" "vector" "sigma" "neon" "fusion" "zenith" "alpha" "omega" "pulse" "nexus" "terra" "vortex" "plasma" "aether" "chrono" "helios")
-          SUFFIX=("project" "service" "system" "app" "engine" "hub" "core" "cloud" "lab" "studio")
-          
+
+          TOKENS=($(cat /tmp/tokens/token1) $(cat /tmp/tokens/token2) $(cat /tmp/tokens/token3))
+          WORDS=("quantum" "nova" "lumen" "matrix" "orbit" "vector" "sigma" "neon")
+          SUFFIX=("project" "service" "system" "app" "engine" "hub" "core" "cloud")
           SUCCESS=0
-          ATTEMPT=0
-          MAX_ATTEMPTS=$((REPO_COUNT * 3))
-          
-          while [ $SUCCESS -lt $REPO_COUNT ] && [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
-            ATTEMPT=$((ATTEMPT+1))
-            
-            TOKEN_IDX=$((RANDOM % 3))
-            TOKEN="${TOKENS[$TOKEN_IDX]}"
-            
-            NAME="${WORDS[$RANDOM % ${#WORDS[@]}]}-${SUFFIX[$RANDOM % ${#SUFFIX[@]}]}-${{ matrix.account }}-$(date +%s%N | tail -c 8)"
-            
-            RESPONSE=$(curl -s -w "\n%{http_code}" \
-              -H "Authorization: token $TOKEN" \
-              -H "Accept: application/vnd.github+json" \
-              -d "{\"name\":\"$NAME\",\"auto_init\":true,\"private\":false}" \
-              https://api.github.com/user/repos 2>/dev/null || echo -e "\n000")
-            
-            CODE=$(echo "$RESPONSE" | tail -n1)
-            
+          TARGET=${{ steps.randomize.outputs.repos }}
+
+          for ((i=1; i<=TARGET; i++)); do
+            T="${TOKENS[$((RANDOM % 3))]}"
+            NAME="${WORDS[$RANDOM % ${#WORDS[@]}]}-${SUFFIX[$RANDOM % ${#SUFFIX[@]}]}-${{ matrix.account }}-$(date +%s%N | tail -c 6)"
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: token $T" -d "{\"name\":\"$NAME\",\"auto_init\":true}" https://api.github.com/user/repos)
             if [ "$CODE" = "201" ]; then
               SUCCESS=$((SUCCESS+1))
-              echo "✅ Created ($SUCCESS/$REPO_COUNT): $NAME"
-              sleep 3
-            elif [ "$CODE" = "403" ]; then
-              echo "⚠️  Rate limit hit, waiting 30s..."
-              sleep 30
-            elif [ "$CODE" = "422" ]; then
-              sleep 1
-            else
+              echo "✅ ($SUCCESS/$TARGET) Created: $NAME"
               sleep 2
-            fi
-            
-            if [ $((SUCCESS % 5)) -eq 0 ] && [ $SUCCESS -gt 0 ]; then
-              echo "   Progress: $SUCCESS/$REPO_COUNT repos created"
+            elif [ "$CODE" = "403" ]; then
+              echo "⚠ Rate limited, waiting 30s..."
+              sleep 30
+            else
+              echo "⚠ Unexpected response: $CODE for repo $NAME"
             fi
           done
-          
+
           echo ""
-          echo "✅ PHASE 1 COMPLETE: $SUCCESS/$REPO_COUNT repositories created"
+          echo "✅ PHASE 1 COMPLETE: $SUCCESS repositories created"
           echo "════════════════════════════════════════"
 
       - name: "PHASE 2: Clone Target Repository"
@@ -169,424 +147,167 @@ jobs:
         run: |
           echo ""
           echo "════════════════════════════════════════"
-          echo "📥 CLONING TARGET REPOSITORY"
-          echo "   Repo: $TARGET_REPO"
+          echo "📥 PHASE 2: CLONE TARGET REPOSITORY"
+          echo "   Repo: ${{ github.event.inputs.target_repo }}"
           echo "════════════════════════════════════════"
-          
-          GH_TOKEN=$TOKEN_1
-          
-          if [ -z "$GH_TOKEN" ]; then
-            echo "❌ TOKEN_1 is empty!"
-            exit 1
+
+          GH_TOKEN=$(cat /tmp/tokens/token1)
+          OWNER="${{ github.event.inputs.target_repo }}"
+          OWNER="${OWNER%%/*}"
+          REPO="${{ github.event.inputs.target_repo }}"
+          REPO="${REPO#*/}"
+
+          BRANCH=$(curl -s -H "Authorization: token $GH_TOKEN" "https://api.github.com/repos/$OWNER/$REPO" | grep -o '"default_branch":"[^"]*' | cut -d'"' -f4)
+          if [ -z "$BRANCH" ]; then
+            echo "⚠ API failed, probing main/master..."
+            for b in main master; do
+              if git ls-remote --exit-code "https://x-access-token:${GH_TOKEN}@github.com/${{ github.event.inputs.target_repo }}" "$b" >/dev/null 2>&1; then
+                BRANCH="$b"
+                break
+              fi
+            done
           fi
-          
-          echo "✅ Token available (length: ${#GH_TOKEN})"
-          
-          echo "🔐 Testing token..."
-          USER_DATA=$(curl -s -H "Authorization: token $GH_TOKEN" \
-            https://api.github.com/user 2>/dev/null)
-          
-          if echo "$USER_DATA" | grep -q "Bad credentials"; then
-            echo "❌ Token invalid!"
-            exit 1
-          fi
-          
-          USERNAME=$(echo "$USER_DATA" | grep -o '"login":"[^"]*' | cut -d'"' -f4)
-          echo "✅ Token valid for: $USERNAME"
-          
-          OWNER="${TARGET_REPO%%/*}"
-          REPO="${TARGET_REPO#*/}"
-          
-          DEFAULT_BRANCH=$(curl -s \
-            -H "Authorization: token $GH_TOKEN" \
-            "https://api.github.com/repos/$OWNER/$REPO" | \
-            grep -o '"default_branch":"[^"]*' | cut -d'"' -f4)
-          
-          [ -z "$DEFAULT_BRANCH" ] && DEFAULT_BRANCH="main"
-          
-          echo "📌 Default branch: $DEFAULT_BRANCH"
-          echo "DEFAULT_BRANCH=$DEFAULT_BRANCH" >> $GITHUB_ENV
-          
-          if git clone --depth=1 --branch="$DEFAULT_BRANCH" \
-            "https://x-access-token:${GH_TOKEN}@github.com/$TARGET_REPO" repo 2>/dev/null; then
+          BRANCH="${BRANCH:-main}"
+          echo "📌 Detected branch: $BRANCH"
+
+          if git clone --depth=1 --branch="$BRANCH" "https://x-access-token:${GH_TOKEN}@github.com/${{ github.event.inputs.target_repo }}" repo; then
             echo "✅ Clone successful"
           else
-            echo "⚠️  Branch clone failed, trying without branch..."
-            if git clone --depth=1 \
-              "https://x-access-token:${GH_TOKEN}@github.com/$TARGET_REPO" repo; then
-              echo "✅ Clone successful"
-            else
-              echo "❌ Clone failed!"
-              exit 1
-            fi
+            echo "❌ Clone failed!"
+            exit 1
           fi
-          
+
           cd repo
           git config user.name "${{ matrix.account }}"
           git config user.email "${{ matrix.email }}"
-          
-          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/$TARGET_REPO"
-          
-          echo "✅ Repository ready"
+          echo "DEFAULT_BRANCH=$BRANCH" >> $GITHUB_ENV
+          echo "✅ Repository ready for commits"
           echo "════════════════════════════════════════"
 
       - name: "PHASE 3: Create Commits (Direct Push)"
         env:
-          TOTAL_COMMITS: ${{ github.event.inputs.total_commits }}
-          TOTAL_DAYS: ${{ github.event.inputs.total_days }}
+          TOTAL_COMMITS: ${{ steps.randomize.outputs.commits }}
+          TOTAL_DAYS: ${{ steps.randomize.outputs.days }}
           DEFAULT_BRANCH: ${{ env.DEFAULT_BRANCH }}
-          TARGET_REPO: ${{ github.event.inputs.target_repo }}
         run: |
           cd repo
-          
           echo ""
           echo "════════════════════════════════════════"
           echo "📝 PHASE 3: CREATE COMMITS"
-          echo "   Target: $TOTAL_COMMITS commits"
-          echo "   Days: $TOTAL_DAYS"
-          echo "   Branch: $DEFAULT_BRANCH (DIRECT PUSH)"
+          echo "   Target: ${{ steps.randomize.outputs.commits }} commits over ${{ steps.randomize.outputs.days }} days"
+          echo "   Branch: ${{ env.DEFAULT_BRANCH }} (DIRECT PUSH)"
           echo "════════════════════════════════════════"
-          
-          GH_TOKEN=$TOKEN_1
-          
-          if [ -z "$GH_TOKEN" ]; then
-            echo "❌ TOKEN missing!"
-            exit 1
-          fi
-          
+
+          GH_TOKEN=$(cat /tmp/tokens/token1)
           mkdir -p .github/activity
           FILE=".github/activity/${{ matrix.account }}.log"
-          
-          if [ $TOTAL_DAYS -gt 0 ]; then
-            COMMITS_PER_DAY=$((TOTAL_COMMITS / TOTAL_DAYS))
-            [ $COMMITS_PER_DAY -lt 1 ] && COMMITS_PER_DAY=1
-          else
-            COMMITS_PER_DAY=1
-            TOTAL_DAYS=1
-          fi
-          
-          START_DATE=$(date -d "$TOTAL_DAYS days ago" +%Y-%m-%d)
-          
-          echo "📊 Creating commits..."
-          echo "   Per day: $COMMITS_PER_DAY"
-          echo "   Start date: $START_DATE"
-          
-          ACTUAL=0
-          START_TIME=$(date +%s)
-          
-          for ((day=0; day<TOTAL_DAYS; day++)); do
-            DATE=$(date -d "$START_DATE +$day days" +%Y-%m-%d)
-            
-            HOUR=$((9 + RANDOM % 10))
-            MINUTE=$((RANDOM % 60))
-            SECOND=$((RANDOM % 60))
-            
-            COMMIT_DATE="$DATE ${HOUR}:${MINUTE}:${SECOND} +0000"
-            
-            for ((c=1; c<=COMMITS_PER_DAY; c++)); do
-              ACTUAL=$((ACTUAL+1))
-              [ $ACTUAL -gt $TOTAL_COMMITS ] && break 2
-              
-              echo "$ACTUAL|$COMMIT_DATE|${{ matrix.account }}" >> "$FILE"
-              git add "$FILE"
-              
-              GIT_AUTHOR_DATE="$COMMIT_DATE" \
-              GIT_COMMITTER_DATE="$COMMIT_DATE" \
-              git commit -m "Activity $ACTUAL" --no-verify -q 2>/dev/null || true
-            done
-            
-            if [ $((day % 50)) -eq 0 ] && [ $day -gt 0 ]; then
-              echo "   Progress: $day/$TOTAL_DAYS days ($ACTUAL commits)"
-            fi
+          TOTAL=${{ steps.randomize.outputs.commits }}
+          DAYS=${{ steps.randomize.outputs.days }}
+          START_DATE=$(date -d "$DAYS days ago" +%Y-%m-%d)
+
+          for ((i=1; i<=TOTAL; i++)); do
+            DAY_OFFSET=$((i * DAYS / TOTAL))
+            DATE=$(date -d "$START_DATE +$DAY_OFFSET days" +%Y-%m-%d)
+            TIME="$DATE 12:00:00 +0000"
+            echo "$i|$TIME|${{ matrix.account }}" >> "$FILE"
+            git add "$FILE"
+            GIT_AUTHOR_DATE="$TIME" GIT_COMMITTER_DATE="$TIME" git commit -m "Activity $i" --no-verify
           done
-          
-          ELAPSED=$(($(date +%s) - START_TIME))
-          echo "✅ Created $ACTUAL commits in ${ELAPSED}s"
-          
-          echo ""
-          echo "🚀 Pushing commits directly to $DEFAULT_BRANCH..."
-          
-          git config --global credential.helper store
-          echo "https://x-access-token:${GH_TOKEN}@github.com" > ~/.git-credentials
-          
-          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/$TARGET_REPO"
-          
+
+          echo "🚀 Pushing $TOTAL commits to ${{ env.DEFAULT_BRANCH }}..."
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.event.inputs.target_repo }}"
+
           PUSH_SUCCESS=false
           for attempt in {1..5}; do
-            echo "   Push attempt $attempt/5..."
-            
-            if git pull --rebase --autostash origin "$DEFAULT_BRANCH" 2>&1; then
-              echo "   ✅ Pull successful"
-            else
-              echo "   ⚠️  Pull failed, continuing..."
-            fi
-            
-            if git push origin "$DEFAULT_BRANCH" 2>&1; then
-              echo "✅ Push successful!"
+            echo "   Pull-rebase attempt $attempt/5..."
+            git pull --rebase origin "${{ env.DEFAULT_BRANCH }}" 2>/dev/null || true
+            if git push origin "${{ env.DEFAULT_BRANCH }}"; then
               PUSH_SUCCESS=true
               break
-            else
-              echo "⚠️  Push failed, retrying..."
-              sleep $((attempt * 3))
             fi
+            sleep $((attempt * 3))
           done
-          
+
           if [ "$PUSH_SUCCESS" = false ]; then
             echo "❌ Push failed after 5 attempts!"
             exit 1
           fi
-          
-          echo ""
-          echo "✅ PHASE 3 COMPLETE"
-          echo "   Commits: $ACTUAL created and pushed"
-          echo "   Branch: $DEFAULT_BRANCH (direct push - stats counted!)"
+
+          echo "✅ PHASE 3 COMPLETE: $TOTAL commits pushed"
           echo "════════════════════════════════════════"
 
       - name: "PHASE 4: Create Pull Requests"
         env:
-          TARGET_REPO: ${{ github.event.inputs.target_repo }}
-          TOTAL_PRS: ${{ github.event.inputs.total_prs }}
-          DEFAULT_BRANCH: ${{ env.DEFAULT_BRANCH }}
-        shell: bash
+          TOTAL_PRS: ${{ steps.randomize.outputs.prs }}
         run: |
           cd repo
-          
           echo ""
           echo "════════════════════════════════════════"
           echo "🔀 PHASE 4: CREATE PULL REQUESTS"
-          echo "   Target: $TOTAL_PRS PRs"
+          echo "   Target: ${{ steps.randomize.outputs.prs }} PRs"
           echo "════════════════════════════════════════"
-          
-          TOKENS=("$TOKEN_1" "$TOKEN_2" "$TOKEN_3")
-          TC=3
-          
+
+          TOKENS=($(cat /tmp/tokens/token1) $(cat /tmp/tokens/token2) $(cat /tmp/tokens/token3))
+          TOTAL=${{ steps.randomize.outputs.prs }}
           SUCCESS=0
-          FAIL=0
-          START=$(date +%s)
-          
-          CURRENT_TOKEN=0
-          declare -a TOKEN_USAGE
-          declare -a TOKEN_FAILS
-          for ((i=0; i<TC; i++)); do
-            TOKEN_USAGE[$i]=0
-            TOKEN_FAILS[$i]=0
-          done
-          
-          get_next_token() {
-            local start=$CURRENT_TOKEN
-            local checked=0
-            
-            while [ $checked -lt $TC ]; do
-              CURRENT_TOKEN=$(( (CURRENT_TOKEN + 1) % TC ))
-              checked=$((checked + 1))
-              
-              if [ ${TOKEN_FAILS[$CURRENT_TOKEN]} -lt 5 ]; then
-                return 0
-              fi
-              
-              [ $CURRENT_TOKEN -eq $start ] && break
-            done
-            
-            for ((i=0; i<TC; i++)); do
-              TOKEN_FAILS[$i]=0
-            done
-            return 0
-          }
-          
-          for i in $(seq 1 "$TOTAL_PRS"); do
-            CREATED=0
-            ATTEMPT=0
-            
-            while [ $CREATED -eq 0 ] && [ $ATTEMPT -lt 3 ]; do
-              ATTEMPT=$((ATTEMPT+1))
-              
-              get_next_token
-              TI=$CURRENT_TOKEN
-              TOK="${TOKENS[$TI]}"
-              TOKEN_USAGE[$TI]=$((TOKEN_USAGE[$TI] + 1))
-              
-              BRANCH="pr-$i-${{ matrix.account }}-$(date +%s%N | tail -c 8)"
-              
-              git checkout -b "$BRANCH" "$DEFAULT_BRANCH" 2>&1 >/dev/null || \
-              git checkout -B "$BRANCH" "$DEFAULT_BRANCH" 2>&1 >/dev/null
-              
-              echo "PR $i content by ${{ matrix.account }}" > "pr_file_$i.txt"
-              git add "pr_file_$i.txt"
-              
-              git commit -m "PR #$i from ${{ matrix.account }}" 2>&1 >/dev/null || true
-              
-              git push -f "https://x-access-token:${TOK}@github.com/$TARGET_REPO" HEAD:"$BRANCH" 2>&1 >/dev/null || true
-              
-              RESPONSE=$(curl -s -w "\n%{http_code}" \
-                --max-time 10 \
-                -H "Authorization: token ${TOK}" \
-                -H "Accept: application/vnd.github+json" \
-                -X POST \
-                -d "{\"title\":\"PR #$i from ${{ matrix.account }}\",\"body\":\"Automated PR #$i\",\"head\":\"$BRANCH\",\"base\":\"$DEFAULT_BRANCH\"}" \
-                "https://api.github.com/repos/${TARGET_REPO}/pulls" 2>/dev/null || echo -e "\n000")
-              
-              CODE=$(echo "$RESPONSE" | tail -n1)
-              
-              if [ "$CODE" = "201" ]; then
-                SUCCESS=$((SUCCESS+1))
-                CREATED=1
-                TOKEN_FAILS[$TI]=0
-                sleep 0.2
-              elif [ "$CODE" = "403" ]; then
-                TOKEN_FAILS[$TI]=$((TOKEN_FAILS[$TI] + 1))
-                sleep 2
-              elif [ "$CODE" = "422" ]; then
-                break
-              else
-                TOKEN_FAILS[$TI]=$((TOKEN_FAILS[$TI] + 1))
-                sleep 0.5
-              fi
-            done
-            
-            [ $CREATED -eq 0 ] && FAIL=$((FAIL+1))
-            
-            git checkout "$DEFAULT_BRANCH" 2>&1 >/dev/null || true
-            
-            if [ $((i % 20)) -eq 0 ]; then
-              ELAPSED=$(($(date +%s) - START))
-              if [ $ELAPSED -gt 0 ]; then
-                RATE=$(( (i * 60) / ELAPSED ))
-                PCT=$(( (SUCCESS * 100) / i ))
-                echo "⚡ Progress: $i/$TOTAL_PRS (✓$SUCCESS ✗$FAIL) ${PCT}% | ${RATE}/min"
-              fi
+
+          for ((i=1; i<=TOTAL; i++)); do
+            T="${TOKENS[$((RANDOM % 3))]}"
+            BRANCH="pr-${{ matrix.account }}-$i-$(date +%s%N | tail -c 6)"
+            git checkout -B "$BRANCH" ${{ env.DEFAULT_BRANCH }} >/dev/null 2>&1
+            echo "PR content" > "pr_$i.txt"
+            git add "pr_$i.txt"
+            git commit -m "PR #$i" --no-verify >/dev/null 2>&1
+            git push -f "https://x-access-token:${T}@github.com/${{ github.event.inputs.target_repo }}" HEAD:"$BRANCH" >/dev/null 2>&1
+
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: token ${T}" -X POST -d "{\"title\":\"PR #$i by ${{ matrix.account }}\",\"head\":\"$BRANCH\",\"base\":\"${{ env.DEFAULT_BRANCH }}\"}" "https://api.github.com/repos/${{ github.event.inputs.target_repo }}/pulls")
+            if [ "$CODE" = "201" ]; then
+              SUCCESS=$((SUCCESS+1))
+            else
+              echo "⚠ Failed to create PR $i: $CODE"
             fi
+
+            git push "https://x-access-token:${T}@github.com/${{ github.event.inputs.target_repo }}" --delete "$BRANCH" 2>/dev/null || true
+
+            if [ $((i % 20)) -eq 0 ]; then
+              echo "   Progress: $i/$TOTAL PRs created"
+            fi
+            sleep 0.5
           done
-          
-          TOTAL_TIME=$(($(date +%s) - START))
-          if [ $TOTAL_TIME -gt 0 ] && [ $TOTAL_PRS -gt 0 ]; then
-            RATE=$(( (TOTAL_PRS * 60) / TOTAL_TIME ))
-            PCT=$(( (SUCCESS * 100) / TOTAL_PRS ))
-          else
-            RATE=0
-            PCT=0
-          fi
-          
-          echo ""
-          echo "✅ PHASE 4 COMPLETE"
-          echo "   Total: $TOTAL_PRS PRs in ${TOTAL_TIME}s"
-          echo "   Success: $SUCCESS (${PCT}%)"
-          echo "   Failed: $FAIL"
-          echo "   Rate: ${RATE} PR/min"
+
+          echo "✅ PHASE 4 COMPLETE: $SUCCESS PRs created"
           echo "════════════════════════════════════════"
 
       - name: "PHASE 5: Create Issues"
         env:
-          TARGET_REPO: ${{ github.event.inputs.target_repo }}
-          TOTAL_ISSUES: ${{ github.event.inputs.total_issues }}
-        shell: bash
+          TOTAL_ISSUES: ${{ steps.randomize.outputs.issues }}
         run: |
           echo ""
           echo "════════════════════════════════════════"
           echo "📋 PHASE 5: CREATE ISSUES"
-          echo "   Target: $TOTAL_ISSUES issues"
+          echo "   Target: ${{ steps.randomize.outputs.issues }} issues"
           echo "════════════════════════════════════════"
-          
-          TOKENS=("$TOKEN_1" "$TOKEN_2" "$TOKEN_3")
-          TC=3
-          
+
+          TOKENS=($(cat /tmp/tokens/token1) $(cat /tmp/tokens/token2) $(cat /tmp/tokens/token3))
+          TOTAL=${{ steps.randomize.outputs.issues }}
           SUCCESS=0
-          FAIL=0
-          START=$(date +%s)
-          
-          CURRENT_TOKEN=0
-          declare -a TOKEN_USAGE
-          declare -a TOKEN_FAILS
-          for ((i=0; i<TC; i++)); do
-            TOKEN_USAGE[$i]=0
-            TOKEN_FAILS[$i]=0
-          done
-          
-          get_next_token() {
-            local start=$CURRENT_TOKEN
-            local checked=0
-            
-            while [ $checked -lt $TC ]; do
-              CURRENT_TOKEN=$(( (CURRENT_TOKEN + 1) % TC ))
-              checked=$((checked + 1))
-              
-              if [ ${TOKEN_FAILS[$CURRENT_TOKEN]} -lt 5 ]; then
-                return 0
-              fi
-              
-              [ $CURRENT_TOKEN -eq $start ] && break
-            done
-            
-            for ((i=0; i<TC; i++)); do
-              TOKEN_FAILS[$i]=0
-            done
-            return 0
-          }
-          
-          for i in $(seq 1 "$TOTAL_ISSUES"); do
-            CREATED=0
-            ATTEMPT=0
-            
-            while [ $CREATED -eq 0 ] && [ $ATTEMPT -lt 3 ]; do
-              ATTEMPT=$((ATTEMPT+1))
-              
-              get_next_token
-              TI=$CURRENT_TOKEN
-              TOK="${TOKENS[$TI]}"
-              TOKEN_USAGE[$TI]=$((TOKEN_USAGE[$TI] + 1))
-              
-              RESPONSE=$(curl -s -w "\n%{http_code}" \
-                --max-time 10 \
-                -H "Authorization: token ${TOK}" \
-                -H "Accept: application/vnd.github+json" \
-                -X POST \
-                -d "{\"title\":\"Issue $i - ${{ matrix.account }}\",\"body\":\"Automated issue $i created by ${{ matrix.account }}\"}" \
-                "https://api.github.com/repos/${TARGET_REPO}/issues" 2>/dev/null || echo -e "\n000")
-              
-              CODE=$(echo "$RESPONSE" | tail -n1)
-              
-              if [ "$CODE" = "201" ]; then
-                SUCCESS=$((SUCCESS+1))
-                CREATED=1
-                TOKEN_FAILS[$TI]=0
-                sleep 0.2
-              elif [ "$CODE" = "403" ]; then
-                TOKEN_FAILS[$TI]=$((TOKEN_FAILS[$TI] + 1))
-                sleep 2
-              elif [ "$CODE" = "422" ]; then
-                break
-              else
-                TOKEN_FAILS[$TI]=$((TOKEN_FAILS[$TI] + 1))
-                sleep 0.5
-              fi
-            done
-            
-            [ $CREATED -eq 0 ] && FAIL=$((FAIL+1))
-            
-            if [ $((i % 20)) -eq 0 ]; then
-              ELAPSED=$(($(date +%s) - START))
-              if [ $ELAPSED -gt 0 ]; then
-                RATE=$(( (i * 60) / ELAPSED ))
-                PCT=$(( (SUCCESS * 100) / i ))
-                echo "⚡ Progress: $i/$TOTAL_ISSUES (✓$SUCCESS ✗$FAIL) ${PCT}% | ${RATE}/min"
-              fi
+
+          for ((i=1; i<=TOTAL; i++)); do
+            T="${TOKENS[$((RANDOM % 3))]}"
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: token ${T}" -X POST -d "{\"title\":\"Issue $i - ${{ matrix.account }}\"}" "https://api.github.com/repos/${{ github.event.inputs.target_repo }}/issues")
+            if [ "$CODE" = "201" ]; then
+              SUCCESS=$((SUCCESS+1))
+            else
+              echo "⚠ Failed to create issue $i: $CODE"
             fi
+
+            if [ $((i % 20)) -eq 0 ]; then
+              echo "   Progress: $i/$TOTAL issues created"
+            fi
+            sleep 0.3
           done
-          
-          TOTAL_TIME=$(($(date +%s) - START))
-          if [ $TOTAL_TIME -gt 0 ] && [ $TOTAL_ISSUES -gt 0 ]; then
-            RATE=$(( (TOTAL_ISSUES * 60) / TOTAL_TIME ))
-            PCT=$(( (SUCCESS * 100) / TOTAL_ISSUES ))
-          else
-            RATE=0
-            PCT=0
-          fi
-          
-          echo ""
-          echo "✅ PHASE 5 COMPLETE"
-          echo "   Total: $TOTAL_ISSUES issues in ${TOTAL_TIME}s"
-          echo "   Success: $SUCCESS (${PCT}%)"
-          echo "   Failed: $FAIL"
-          echo "   Rate: ${RATE} issue/min"
+
+          echo "✅ PHASE 5 COMPLETE: $SUCCESS issues created"
           echo "════════════════════════════════════════"
 
       - name: Final Summary
@@ -594,18 +315,13 @@ jobs:
         run: |
           echo ""
           echo "════════════════════════════════════════"
-          echo "🎉 WORKFLOW COMPLETE - ${{ matrix.account }}"
-          echo "════════════════════════════════════════"
-          echo "📊 v7.0 HYBRID - Best of Both Worlds"
+          echo "🎉 WORKFLOW COMPLETE FOR ${{ matrix.account }}"
+          echo "📊 ACTIVITY SUMMARY:"
+          echo "   Commits: ${{ steps.randomize.outputs.commits }}"
+          echo "   PRs: ${{ steps.randomize.outputs.prs }}"
+          echo "   Issues: ${{ steps.randomize.outputs.issues }}"
+          echo "   Repos: ${{ steps.randomize.outputs.repos }}"
           echo ""
-          echo "✅ Repos: Created successfully"
-          echo "✅ Commits: Direct push to main (STATS COUNTED!)"
-          echo "✅ PRs: Created with smart token rotation"
-          echo "✅ Issues: Created with rate limit handling"
-          echo ""
-          echo "🔗 Check your GitHub profile for results:"
-          echo "   https://github.com/${{ matrix.account }}"
-          echo ""
-          echo "⏰ Stats may take 5-15 minutes to update"
-          echo "   Hard refresh (Ctrl+Shift+R) if needed"
+          echo "🔗 Profile: https://github.com/${{ matrix.account }}"
+          echo "⏰ Stats may take 5-15 minutes to appear"
           echo "════════════════════════════════════════"
