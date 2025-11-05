@@ -6,7 +6,7 @@ on:
       target_repo:
         description: "Target repository (Owner/Repo)"
         required: true
-        default: "70246517+lucasosava@users.noreply.github.com/new"
+        default: "lucasosava/new"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.inputs.target_repo }}
